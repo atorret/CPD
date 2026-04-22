@@ -14,14 +14,22 @@ class ConfigManager:
 
     def ensure_config_exists(self):
         if not os.path.exists(CONFIG_FILE):
-            with open(CONFIG_FILE, 'w') as f:
+            with open(CONFIG_FILE, "w", encoding="utf-8") as f:
                 json.dump({"communities": []}, f)
 
     def get_communities(self):
         try:
-            with open(CONFIG_FILE, 'r') as f:
-                data = json.load(f)
-                return data.get("communities", [])
+            data = None
+            for enc in ("utf-8", "utf-8-sig", "cp1252", "latin-1"):
+                try:
+                    with open(CONFIG_FILE, "r", encoding=enc) as f:
+                        data = json.load(f)
+                    break
+                except UnicodeDecodeError:
+                    continue
+            if data is None:
+                return []
+            return data.get("communities", [])
         except Exception as e:
             print(f"Error loading config: {e}")
             return []
@@ -55,7 +63,7 @@ class ConfigManager:
 
     def save_communities(self, communities):
         try:
-            with open(CONFIG_FILE, 'w') as f:
-                json.dump({"communities": communities}, f, indent=4)
+            with open(CONFIG_FILE, "w", encoding="utf-8") as f:
+                json.dump({"communities": communities}, f, indent=4, ensure_ascii=False)
         except Exception as e:
             print(f"Error saving config: {e}")

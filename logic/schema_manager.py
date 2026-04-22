@@ -1,5 +1,29 @@
-from data.connection_manager import ConnectionManager
 import os
+import re
+
+from data.connection_manager import pgsql_sql as sql
+
+from data.connection_manager import ConnectionManager
+
+_SCHEMA_RE = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
+
+
+def require_safe_schema_name(schema: str) -> str:
+    s = (schema or "").strip().lower()
+    if not _SCHEMA_RE.match(s):
+        raise ValueError(
+            "Invalid schema name: start with a letter, then letters, digits, or underscores only."
+        )
+    return s
+
+
+def normalize_schema_name(display_name: str) -> str:
+    s = re.sub(r"\s+", "_", (display_name or "").strip().lower())
+    s = re.sub(r"[^a-z0-9_]", "", s)
+    if not s or s[0].isdigit():
+        raise ValueError("Community name must start with a letter (a-z).")
+    return require_safe_schema_name(s)
+
 
 class SchemaManager:
     def __init__(self):
@@ -9,20 +33,35 @@ class SchemaManager:
         """
         Creates a new PostgreSQL schema and initializes tables, functions, and triggers.
         """
+        safe = require_safe_schema_name(schema_name)
         conn = self.cm.get_connection()
         try:
             with conn.cursor() as cur:
-                # 1. Create Schema
-                cur.execute(f"CREATE SCHEMA IF NOT EXISTS {schema_name}")
-                print(f"Schema '{schema_name}' created.")
+                # Avoid Windows/libpq+psycopg2 choking on localized server text (e.g. Catalan/Spanish)
+                try:
+                    cur.execute("SET lc_messages TO 'C'")
+                except Exception:
+                    pass
+                try:
+                    cur.execute("SET client_encoding TO 'UTF8'")
+                except Exception:
+                    pass
+                # 1. Create Schema (identifier is validated; still use SQL composable)
+                cur.execute(
+                    sql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(
+                        sql.Identifier(safe)
+                    )
+                )
+                print(f"Schema '{safe}' created.")
 
                 # 2. Set Search Path for this transaction
-                cur.execute(f"SET search_path TO {schema_name}")
+                cur.execute(
+                    sql.SQL("SET search_path TO {}").format(sql.Identifier(safe))
+                )
                 
                 # 3. Execute Basic Structure (basic/)
                 self._run_sql_file(cur, "basic/ddl.sql")
                 
-                self._run_directory(cur, "basic/functions")
                 self._run_directory(cur, "basic/trg_functions")
                 
                 self._run_sql_file(cur, "basic/trg.sql")
@@ -34,6 +73,13 @@ class SchemaManager:
 
                 conn.commit()
                 return True
+        except UnicodeDecodeError as e:
+            conn.rollback()
+            raise RuntimeError(
+                "Database driver could not decode text from PostgreSQL (often on Windows with "
+                "non-English server messages). Set `lc_messages = 'C'` in postgresql.conf, restart the "
+                "server, and try again."
+            ) from e
         except Exception as e:
             conn.rollback()
             print(f"Error creating schema: {e}")
@@ -314,7 +360,9 @@ class SchemaManager:
             print(f"Warning: SQL file not found: {sql_path}")
             return 
 
-        with open(sql_path, 'r') as f:
+        with open(
+            sql_path, "r", encoding="utf-8", errors="replace", newline=None
+        ) as f:
             sql_content = f.read()
             cursor.execute(sql_content)
 

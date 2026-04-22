@@ -4,12 +4,22 @@ from kivymd.uix.boxlayout import MDBoxLayout
 from kivymd.uix.toolbar import MDTopAppBar
 from ui.screens.dashboard import DashboardScreen
 from ui.screens.voting import VotingScreen
-
 from kivy.app import App
+from kivy.clock import Clock
+
+from ui.app_theme import (
+    ACCENT,
+    BG_ROOT,
+    NAV_BG,
+    NAV_INACTIVE,
+    TEXT_PRIMARY,
+    style_appbar,
+)
 
 class CommunityTabsScreen(MDScreen):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+        self.md_bg_color = BG_ROOT
         self.build_ui()
     
     def on_enter(self):
@@ -22,31 +32,43 @@ class CommunityTabsScreen(MDScreen):
                 self.dashboard.on_enter()
 
     def build_ui(self):
-        # Layout
-        layout = MDBoxLayout(orientation="vertical")
-        
-        # Toolbar with Back Action and Leave Option
-        self.toolbar = MDTopAppBar(title="Community")
-        self.toolbar.left_action_items = [["arrow-left", lambda x: self.go_back()]]
-        self.toolbar.right_action_items = [["logout", lambda x: self.leave_community()]]
-        layout.add_widget(self.toolbar)
-        
-        # Navigation
-        # Note: Using tuple for color to avoid errors
-        nav_layout = MDBottomNavigation(selected_color_background=(1, 0.65, 0, 1))
-        
-        # Dashboard Tab
-        self.dashboard = DashboardScreen()
-        nav_layout.add_widget(self.dashboard)
+        layout = MDBoxLayout(orientation="vertical", md_bg_color=BG_ROOT)
 
-        # Voting Tab
+        self.toolbar = MDTopAppBar()
+        self.toolbar.left_action_items = [
+            ["arrow-left", lambda _x: self.go_back()]
+        ]
+        self.toolbar.right_action_items = [
+            ["logout", lambda _x: self.leave_community()]
+        ]
+        style_appbar(self.toolbar, "Community")
+        layout.add_widget(self.toolbar)
+
+        # Only pass props that are safe in __init__. Setting text/panel colors here
+        # can fire handlers before KivyMD creates ids['tab_bar'] (crashes on Py 3.12).
+        self._nav = MDBottomNavigation(
+            selected_color_background=ACCENT,
+        )
+        if hasattr(self._nav, "elevation"):
+            self._nav.elevation = 8
+
+        self.dashboard = DashboardScreen()
+        self._nav.add_widget(self.dashboard)
+
         self.voting = VotingScreen()
-        nav_layout.add_widget(self.voting)
-        
-        # Back Button Logic (Temporary simulation)
-        # In a real app we might want a top bar here to "Exit Community"
-        
-        layout.add_widget(nav_layout)
+        self._nav.add_widget(self.voting)
+
+        def _style_nav(_dt):
+            if not self._nav.ids.get("tab_bar"):
+                Clock.schedule_once(_style_nav, 0.05)
+                return
+            self._nav.text_color_active = TEXT_PRIMARY
+            self._nav.text_color_normal = NAV_INACTIVE
+            self._nav.panel_color = NAV_BG
+
+        Clock.schedule_once(_style_nav, 0)
+
+        layout.add_widget(self._nav)
         self.add_widget(layout)
 
     def go_back(self):

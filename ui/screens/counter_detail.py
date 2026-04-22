@@ -7,9 +7,10 @@ from kivymd.uix.floatlayout import MDFloatLayout
 from kivymd.uix.scrollview import MDScrollView
 from kivy.uix.image import Image
 import matplotlib.pyplot as plt
-import os
 import tempfile
 import pandas as pd
+
+from ui.app_theme import ACCENT, BG_ROOT, MUTED, style_appbar
 
 # Define Tabs
 class RankingTab(MDFloatLayout, MDTabsBase):
@@ -45,9 +46,9 @@ class RankingTab(MDFloatLayout, MDTabsBase):
              
              if is_me:
                  item.theme_text_color = "Custom"
-                 item.text_color = (0.2, 0.8, 0.8, 1) # Cyan highlight
+                 item.text_color = ACCENT
                  item.secondary_theme_text_color = "Custom"
-                 item.secondary_text_color = (0.2, 0.8, 0.8, 1)
+                 item.secondary_text_color = (*ACCENT[:3], 0.85)
                  
              item.add_widget(IconLeftWidget(icon=icon))
              self.list_view.add_widget(item)
@@ -96,7 +97,7 @@ class AnalyticsTab(MDFloatLayout, MDTabsBase):
                 # Check dtypes
                 if not df.empty:
                     df_daily = df.set_index('timestamp').resample('D')['value'].sum()
-                    df_daily.plot(kind='bar', color='#009688', ax=ax1) # Teal
+                    df_daily.plot(kind='bar', color='#7C6CF5', ax=ax1)
                     
                     # Format ticks dates
                     ticks = ax1.get_xticks()
@@ -114,7 +115,7 @@ class AnalyticsTab(MDFloatLayout, MDTabsBase):
                 ax2 = plt.subplot(2, 1, 2)
                 if not df.empty:
                     df['hour'] = df['timestamp'].dt.hour
-                    df.groupby('hour')['value'].sum().plot(kind='bar', color='#ff9800', ax=ax2) # Orange
+                    df.groupby('hour')['value'].sum().plot(kind='bar', color='#5BC0BE', ax=ax2)
                 ax2.set_title('Hourly Activity (Global)')
                 
                 plt.tight_layout()
@@ -137,17 +138,26 @@ class AnalyticsTab(MDFloatLayout, MDTabsBase):
 class CounterDetailScreen(MDScreen):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+        self.md_bg_color = BG_ROOT
         self.counter_id = None
         self.build_ui()
 
     def build_ui(self):
-        layout = MDBoxLayout(orientation="vertical")
-        
-        self.toolbar = MDTopAppBar(title="Details")
-        self.toolbar.left_action_items = [["arrow-left", lambda x: self.go_back()]]
+        layout = MDBoxLayout(orientation="vertical", md_bg_color=BG_ROOT)
+
+        self.toolbar = MDTopAppBar()
+        self.toolbar.left_action_items = [["arrow-left", lambda _x: self.go_back()]]
+        style_appbar(self.toolbar, "Details")
         layout.add_widget(self.toolbar)
-        
-        self.tabs = MDTabs(tab_hint_x=True, text_color_active=(1, 1, 1, 1), text_color_normal=(0.7, 0.7, 0.7, 1))
+
+        self.tabs = MDTabs(
+            tab_hint_x=True,
+            text_color_active=ACCENT,
+            text_color_normal=MUTED,
+            background_color=BG_ROOT,
+        )
+        if hasattr(self.tabs, "indicator_color"):
+            self.tabs.indicator_color = (*ACCENT[:3], 0.55)
         
         self.ranking_tab = RankingTab(title="Ranking")
         self.stats_tab = AnalyticsTab(title="Stats")

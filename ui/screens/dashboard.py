@@ -1,12 +1,16 @@
 from kivymd.uix.bottomnavigation import MDBottomNavigationItem
 from kivymd.uix.list import MDList, ThreeLineAvatarIconListItem, IconLeftWidget, IconRightWidget, ThreeLineListItem
 from kivymd.uix.boxlayout import MDBoxLayout
-from kivymd.uix.toolbar import MDTopAppBar
+from kivymd.uix.floatlayout import FloatLayout
+from kivymd.uix.button import MDFloatingActionButton
+from kivymd.uix.label import MDLabel
 from kivymd.uix.scrollview import MDScrollView
 from kivymd.uix.menu import MDDropdownMenu
 from kivy.app import App
 from kivy.clock import Clock
 from kivy.metrics import dp
+
+from ui.app_theme import ACCENT, BG_ROOT, DANGER_SOFT, MUTED, PAD_M, SUCCESS_SOFT
 
 class LongPressMixin:
     def __init__(self, **kwargs):
@@ -67,21 +71,64 @@ class DashboardScreen(MDBottomNavigationItem):
 
 
     def build_ui(self):
-        layout = MDBoxLayout(orientation="vertical")
-        
-        # Toolbar
-        toolbar = MDTopAppBar(title="My Community Counters")
-        toolbar.elevation = 4
-        toolbar.right_action_items = [["plus", lambda x: self.go_to_create_counter()]]
-        layout.add_widget(toolbar)
+        root = FloatLayout()
+        col = MDBoxLayout(
+            orientation="vertical",
+            md_bg_color=BG_ROOT,
+            size_hint=(1, 1),
+        )
 
-        # Scrollable List
-        scroll = MDScrollView()
+        header = MDBoxLayout(
+            orientation="horizontal",
+            size_hint_y=None,
+            height=dp(56),
+            padding=[PAD_M, dp(8), PAD_M, dp(4)],
+        )
+        header.add_widget(
+            MDLabel(
+                text="Counters",
+                font_style="H5",
+                theme_text_color="Custom",
+                text_color=(0.96, 0.96, 0.99, 1),
+                valign="center",
+            )
+        )
+        col.add_widget(header)
+        col.add_widget(
+            MDLabel(
+                text="Tap a row for details. Long-press for edit or delete.",
+                theme_text_color="Custom",
+                text_color=MUTED,
+                font_style="Caption",
+                size_hint_y=None,
+                height=dp(22),
+                padding=[PAD_M, 0, PAD_M, dp(4)],
+            )
+        )
+
+        scroll = MDScrollView(
+            bar_width=dp(3),
+            bar_color=(*MUTED[:3], 0.28),
+            do_scroll_x=False,
+        )
         self.list_view = MDList()
+        self.list_view.padding = [dp(8), 0, dp(8), dp(12)]
+        self.list_view.spacing = dp(4)
         scroll.add_widget(self.list_view)
-        layout.add_widget(scroll)
-        
-        self.add_widget(layout)
+        col.add_widget(scroll)
+        root.add_widget(col)
+
+        self._fab = MDFloatingActionButton(
+            icon="plus",
+            md_bg_color=ACCENT,
+            size_hint=(None, None),
+            size=(dp(56), dp(56)),
+            pos_hint={"right": 0.97, "y": 0.03},
+            elevation=4,
+            on_release=lambda _x: self.go_to_create_counter(),
+        )
+        root.add_widget(self._fab)
+        self.add_widget(root)
 
     def on_enter(self):
         """Called when the tab becomes active."""
@@ -143,10 +190,10 @@ class DashboardScreen(MDBottomNavigationItem):
         )
         
         plus_btn = IconRightWidget(
-             icon="plus-box",
-             theme_text_color="Custom",
-             text_color=(0, 0.6, 0.4, 1), # Teal/Green
-             on_release=lambda x: self.open_log_dialog(c_id, name)
+            icon="plus-box",
+            theme_text_color="Custom",
+            text_color=SUCCESS_SOFT,
+            on_release=lambda x: self.open_log_dialog(c_id, name),
         )
         item.add_widget(plus_btn)
         
@@ -168,8 +215,8 @@ class DashboardScreen(MDBottomNavigationItem):
         icon_minus = IconLeftWidget(
             icon="minus-box",
             theme_text_color="Custom",
-            text_color=(0.8, 0, 0, 1),
-            on_release=lambda x: self.submit_increment_log(c_id, -1)
+            text_color=DANGER_SOFT,
+            on_release=lambda x: self.submit_increment_log(c_id, -1),
         )
         item.add_widget(icon_minus)
         
@@ -177,8 +224,8 @@ class DashboardScreen(MDBottomNavigationItem):
         icon_plus = IconRightWidget(
             icon="plus-box",
             theme_text_color="Custom",
-            text_color=(0, 0.6, 0.4, 1),
-            on_release=lambda x: self.submit_increment_log(c_id, 1)
+            text_color=SUCCESS_SOFT,
+            on_release=lambda x: self.submit_increment_log(c_id, 1),
         )
         item.add_widget(icon_plus)
 
@@ -306,7 +353,7 @@ class DashboardScreen(MDBottomNavigationItem):
             value = float(self.value_field.text)
             SchemaManager().add_log_entry(counter_id, self.current_user_id, value)
             self.log_dialog.dismiss()
-            # self.refresh_counters()
+            self.refresh_counters()
             toast(f"Added {value}")
         except ValueError:
             self.value_field.error = True

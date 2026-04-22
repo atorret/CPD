@@ -2,6 +2,8 @@ from kivymd.app import MDApp
 from kivymd.uix.screenmanager import MDScreenManager
 from kivy.core.window import Window
 
+from ui.app_theme import BG_ROOT, try_material3
+
 # Import Screens
 from ui.screens.home import HomeScreen
 from ui.screens.join_community import JoinCommunityScreen
@@ -10,11 +12,17 @@ from ui.screens.community_tabs import CommunityTabsScreen
 
 # Set window size for testing
 Window.size = (360, 640)
+Window.clearcolor = BG_ROOT
 
 class SocialMultiCounterApp(MDApp):
     def build(self):
         self.theme_cls.theme_style = "Dark"
-        self.theme_cls.primary_palette = "Teal"
+        # Deep blue-violet primary reads "modern app" and pairs with soft surfaces
+        self.theme_cls.primary_palette = "Indigo"
+        try_material3(self.theme_cls)
+        if hasattr(self.theme_cls, "primary_light_hue"):
+            self.theme_cls.primary_hue = "500"
+        self.theme_cls.accent_palette = "Blue"
         
         # Root Screen Manager
         sm = MDScreenManager()

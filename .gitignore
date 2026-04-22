@@ -1,5 +1,12 @@
-# Local app config (database credentials)
+# Local app config (database credentials) — never commit
 user_communities.json
+
+# Environment and secrets
+.env
+**/.env
+.env.*
+!.env.example
+!**/.env.example
 
 # Python
 __pycache__/
@@ -28,6 +35,11 @@ wheels/
 venv/
 ENV/
 env/
+
+# Keys / tokens (if ever added)
+*.pem
+*.key
+!**/test/**
 
 # IDE / OS
 .idea/

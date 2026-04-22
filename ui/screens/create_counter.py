@@ -7,31 +7,46 @@ from kivymd.uix.label import MDLabel
 from kivymd.uix.selectioncontrol import MDCheckbox, MDSwitch
 from kivymd.uix.scrollview import MDScrollView
 from kivy.app import App
+from kivy.metrics import dp
 import json
+
+from ui.app_theme import BG_ROOT, DANGER_SOFT, MUTED, PAD_M, SURFACE, style_appbar
 
 class CreateCounterScreen(MDScreen):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+        self.md_bg_color = BG_ROOT
         self.edit_mode = False
         self.editing_counter_id = None
         self.build_ui()
 
     def build_ui(self):
-        layout = MDBoxLayout(orientation="vertical")
-        
-        # Toolbar
-        self.toolbar = MDTopAppBar(title="Create Advanced Counter")
-        self.toolbar.left_action_items = [["arrow-left", lambda x: self.go_back()]]
+        layout = MDBoxLayout(orientation="vertical", md_bg_color=BG_ROOT)
+
+        self.toolbar = MDTopAppBar()
+        self.toolbar.left_action_items = [["arrow-left", lambda _x: self.go_back()]]
+        style_appbar(self.toolbar, "New counter")
         layout.add_widget(self.toolbar)
 
-        # Main Scroll View
-        scroll = MDScrollView()
-        content_layout = MDBoxLayout(orientation="vertical", padding="20dp", spacing="15dp", adaptive_height=True)
+        scroll = MDScrollView(
+            bar_width=dp(3), bar_color=(*MUTED[:3], 0.28), do_scroll_x=False
+        )
+        content_layout = MDBoxLayout(
+            orientation="vertical",
+            padding=[PAD_M, dp(12), PAD_M, dp(24)],
+            spacing=dp(14),
+            adaptive_height=True,
+        )
+        _line = {
+            "mode": "rectangle",
+            "line_color_normal": MUTED,
+            "fill_color_normal": SURFACE,
+        }
         
         # --- Section 1: Basic Info ---
         content_layout.add_widget(MDLabel(text="Basic Information", font_style="H6", theme_text_color="Primary", adaptive_height=True))
         
-        self.field_name = MDTextField(hint_text="Counter Name (e.g. Km Run)", mode="rectangle")
+        self.field_name = MDTextField(hint_text="Counter name (e.g. Km run)", **_line)
         content_layout.add_widget(self.field_name)
         
         # Type Selection (Checkboxes)
@@ -64,10 +79,10 @@ class CreateCounterScreen(MDScreen):
         self.selected_type = 'increment'
 
         self.field_rate_limit = MDTextField(
-            hint_text="Min Minutes Between Logs (0 = none)", 
-            text="0", 
-            input_type="number", 
-            mode="rectangle"
+            hint_text="Min minutes between logs (0 = none)",
+            text="0",
+            input_type="number",
+            **_line,
         )
         content_layout.add_widget(self.field_rate_limit)
         
@@ -94,10 +109,14 @@ class CreateCounterScreen(MDScreen):
         # 3. Voting Config
         content_layout.add_widget(MDLabel(text="Voting Requirements:", theme_text_color="Primary", adaptive_height=True))
         
-        self.field_approval = MDTextField(hint_text="Approval Threshold (%)", text="51", input_type="number", mode="rectangle")
+        self.field_approval = MDTextField(
+            hint_text="Approval threshold (%)", text="51", input_type="number", **_line
+        )
         content_layout.add_widget(self.field_approval)
-        
-        self.field_timeout = MDTextField(hint_text="Timeout (Hours)", text="24", input_type="number", mode="rectangle")
+
+        self.field_timeout = MDTextField(
+            hint_text="Timeout (hours)", text="24", input_type="number", **_line
+        )
         content_layout.add_widget(self.field_timeout)
         
         # 4. Outcome Logic
@@ -113,11 +132,12 @@ class CreateCounterScreen(MDScreen):
         content_layout.add_widget(row_c1)
         
         self.field_multiplier = MDTextField(
-            hint_text="Multiplier X (e.g. 2.0)", 
-            text="2.0", 
-            input_type="number", 
-            mode="rectangle",
-            opacity=1, disabled=False
+            hint_text="Multiplier X (e.g. 2.0)",
+            text="2.0",
+            input_type="number",
+            opacity=1,
+            disabled=False,
+            **_line,
         )
         content_layout.add_widget(self.field_multiplier)
         
@@ -146,22 +166,24 @@ class CreateCounterScreen(MDScreen):
         self.footer = MDBoxLayout(padding="20dp", spacing="10dp", adaptive_height=True)
         
         self.btn_delete = MDFillRoundFlatButton(
-            text="DELETE",
-            font_size="18sp",
-            md_bg_color=(1, 0, 0, 1), # Red
+            text="Delete",
+            font_size="16sp",
+            md_bg_color=(*DANGER_SOFT[:3], 0.25),
+            theme_text_color="Custom",
+            text_color=DANGER_SOFT,
             size_hint=(0.5, None),
-            height="50dp",
-            on_release=self.delete_current_counter
+            height=dp(48),
+            on_release=self.delete_current_counter,
         )
         self.btn_delete.opacity = 0
         self.btn_delete.disabled = True
         
         self.btn_create = MDFillRoundFlatButton(
-            text="CREATE COUNTER",
-            font_size="18sp",
+            text="Create counter",
+            font_size="16sp",
             size_hint=(1, None),
-            height="50dp",
-            on_release=self.submit_create
+            height=dp(48),
+            on_release=self.submit_create,
         )
         
         self.footer.add_widget(self.btn_delete)
@@ -228,8 +250,8 @@ class CreateCounterScreen(MDScreen):
             self.chk_case3.active = True
 
         # Update UI text
-        self.toolbar.title = "Edit Counter"
-        self.btn_create.text = "SAVE CHANGES"
+        self.toolbar.title = "Edit counter"
+        self.btn_create.text = "Save changes"
         self.btn_create.size_hint_x = 0.5
         
         # Show Delete
@@ -240,9 +262,9 @@ class CreateCounterScreen(MDScreen):
     def reset_form(self):
         self.edit_mode = False
         self.editing_counter_id = None
-        self.toolbar.title = "Create Advanced Counter"
-        
-        self.btn_create.text = "CREATE COUNTER"
+        self.toolbar.title = "New counter"
+
+        self.btn_create.text = "Create counter"
         self.btn_create.size_hint_x = 1
         
         self.btn_delete.opacity = 0
