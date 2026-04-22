@@ -1,0 +1,15 @@
+{
+    "communities": [
+        {
+            "name": "example_community",
+            "schema": "example_schema",
+            "connection": {
+                "host": "localhost",
+                "port": "5432",
+                "dbname": "your_database",
+                "user": "your_user",
+                "password": "your_password"
+            }
+        }
+    ]
+}
